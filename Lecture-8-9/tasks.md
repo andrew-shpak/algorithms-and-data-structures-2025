@@ -4,7 +4,14 @@
 
 Використовуйте C# і вузол із полями `Value`, `Left`, `Right`; відсутня дитина — `null`. Невеликі дерева створюйте вручну. Запис `v(left, right)` нижче описує дерево, `—` — відсутню дитину, а число без дужок — листок. Парсер цього запису реалізовувати не потрібно.
 
-**Усього: 15 завдань із повними реалізаціями та очікуваним виводом.**
+**Усього: 19 завдань із повними реалізаціями та очікуваним виводом.**
+
+Нові завдання з явними вхідними та вихідними даними:
+
+- [16. DFS — три обходи в глибину](#завдання-16-dfs--три-обходи-в-глибину)
+- [17. BFS — обхід у ширину](#завдання-17-bfs--обхід-у-ширину)
+- [18. Вставка в AVL-дерево](#завдання-18-вставка-в-avl-дерево)
+- [19. Перевірка червоно-чорного дерева](#завдання-19-перевірка-червоно-чорного-дерева)
 
 > **Запуск реалізацій:** C# 14 / .NET 10. Встановіть .NET 10 SDK. Створіть консольний проєкт через `dotnet new console --framework net10.0`, замініть `Program.cs` одним повним блоком `csharp` і виконайте `dotnet run`. Кожен блок незалежний; класи й методи з інших завдань копіювати не потрібно. Для порожніх результатів у виводі використовуємо `[]`; логічні значення C# друкує як `True` / `False`.
 
@@ -779,6 +786,389 @@ public sealed class Node(int value, Node? left = null, Node? right = null)
 [3, 6]
 [9]
 Empty levels=0
+```
+
+</details>
+
+## Завдання 16. DFS — три обходи в глибину
+
+Реалізуйте обхід бінарного дерева в глибину (**DFS**) у трьох порядках:
+
+- **Прямий (preorder):** вузол → ліве піддерево → праве піддерево.
+- **Симетричний (inorder):** ліве піддерево → вузол → праве піддерево.
+- **Зворотний (postorder):** ліве піддерево → праве піддерево → вузол.
+
+**Вхідні дані:** корінь довільного бінарного дерева `Node? root`. Значення — цілі числа, повтори дозволені. Дерево створіть вручну; парсер і читання з консолі не потрібні.
+
+**Вихідні дані:** три списки значень у зазначених порядках. Під час друку кожен список займає окремий рядок. Для порожнього дерева кожен список порожній і друкується як `[]`.
+
+**Вимоги:** дерево не змінюйте; кожен обхід має відвідати кожен вузол рівно один раз. Використайте рекурсію. Час одного обходу — `O(n)`, додаткова пам'ять без списку результату — `O(h)`, де `h` — висота дерева.
+
+| Вхідне дерево | Прямий обхід | Симетричний обхід | Зворотний обхід |
+|---|---|---|---|
+| `1(2(4, 5(7, —)), 3(—, 6))` | `1 2 4 5 7 3 6` | `4 2 7 5 1 3 6` | `4 7 5 2 6 3 1` |
+| `9` | `9` | `9` | `9` |
+| `—` | `[]` | `[]` | `[]` |
+
+**Самостійно:** реалізуйте прямий обхід через `Stack<Node>`. Поміркуйте, яку дитину треба покласти у стек першою, щоб відвідати ліву раніше за праву.
+
+<details>
+<summary>Повна реалізація на C#</summary>
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+Node?[] examples =
+{
+    new Node(1, new Node(2, new Node(4), new Node(5, new Node(7))),
+        new Node(3, null, new Node(6))),
+    new Node(9),
+    null
+};
+foreach (Node? root in examples)
+{
+    var (preorder, inorder, postorder) = Dfs(root);
+    Print(preorder);
+    Print(inorder);
+    Print(postorder);
+}
+
+static (List<int> Preorder, List<int> Inorder, List<int> Postorder) Dfs(Node? root)
+{
+    var preorder = new List<int>();
+    var inorder = new List<int>();
+    var postorder = new List<int>();
+    Visit(root);
+    return (preorder, inorder, postorder);
+
+    void Visit(Node? node)
+    {
+        if (node is null) return;
+        preorder.Add(node.Value);
+        Visit(node.Left);
+        inorder.Add(node.Value);
+        Visit(node.Right);
+        postorder.Add(node.Value);
+    }
+}
+
+static void Print(List<int> values) =>
+    Console.WriteLine(values.Count == 0 ? "[]" : string.Join(" ", values));
+
+public sealed class Node(int value, Node? left = null, Node? right = null)
+{
+    public int Value { get; } = value;
+    public Node? Left { get; } = left;
+    public Node? Right { get; } = right;
+}
+```
+
+**Очікуваний вивід:**
+
+```text
+1 2 4 5 7 3 6
+4 2 7 5 1 3 6
+4 7 5 2 6 3 1
+9
+9
+9
+[]
+[]
+[]
+```
+
+</details>
+
+## Завдання 17. BFS — обхід у ширину
+
+Реалізуйте обхід бінарного дерева в ширину (**BFS**): відвідуйте вузли рівень за рівнем, на кожному рівні — зліва направо. На відміну від завдання 15, поверніть один плоский список без поділу на рівні.
+
+**Вхідні дані:** корінь довільного бінарного дерева `Node? root`. Значення — цілі числа, повтори дозволені. Дерево створіть вручну; парсер і читання з консолі не потрібні.
+
+**Вихідні дані:** список значень у порядку BFS, надрукований в одному рядку через пробіл. Для порожнього дерева виведіть `[]`.
+
+**Вимоги:** використайте `Queue<Node>`, додавайте ліву дитину перед правою. Не додавайте `null` у чергу та не змінюйте дерево. Час — `O(n)`, додаткова пам'ять без списку результату — `O(w)`, де `w` — найбільша кількість вузлів на одному рівні.
+
+| Вхідне дерево | Вихідні дані |
+|---|---|
+| `1(2(4, 5(7, —)), 3(—, 6))` | `1 2 3 4 5 6 7` |
+| `9` | `9` |
+| `1(—, 2(—, 3))` | `1 2 3` |
+| `—` | `[]` |
+
+**Самостійно:** порівняйте результат із прямим DFS із завдання 16. Поясніть, чому BFS відвідує вузол `3` раніше за `4`, а DFS — пізніше.
+
+<details>
+<summary>Повна реалізація на C#</summary>
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+Node?[] examples =
+{
+    new Node(1, new Node(2, new Node(4), new Node(5, new Node(7))),
+        new Node(3, null, new Node(6))),
+    new Node(9),
+    new Node(1, null, new Node(2, null, new Node(3))),
+    null
+};
+foreach (Node? root in examples)
+{
+    List<int> values = Bfs(root);
+    Console.WriteLine(values.Count == 0 ? "[]" : string.Join(" ", values));
+}
+
+static List<int> Bfs(Node? root)
+{
+    var result = new List<int>();
+    if (root is null) return result;
+    var queue = new Queue<Node>();
+    queue.Enqueue(root);
+    while (queue.Count > 0)
+    {
+        Node node = queue.Dequeue();
+        result.Add(node.Value);
+        if (node.Left is not null) queue.Enqueue(node.Left);
+        if (node.Right is not null) queue.Enqueue(node.Right);
+    }
+    return result;
+}
+
+public sealed class Node(int value, Node? left = null, Node? right = null)
+{
+    public int Value { get; } = value;
+    public Node? Left { get; } = left;
+    public Node? Right { get; } = right;
+}
+```
+
+**Очікуваний вивід:**
+
+```text
+1 2 3 4 5 6 7
+9
+1 2 3
+[]
+```
+
+</details>
+
+## Завдання 18. Вставка в AVL-дерево
+
+Почніть із порожнього AVL-дерева та послідовно вставте задані ключі. Після кожної вставки відновіть баланс за допомогою поворотів. Повторний ключ ігноруйте.
+
+**Вхідні дані:** масив цілих чисел `int[] keys` у порядку вставки. Порожній масив дозволений.
+
+**Вихідні дані:** кінцева структура дерева в записі `v(left, right)` та його висота у вузлах. Відсутню дитину позначайте `—`, листок — лише його ключем. Для порожнього дерева результат — `—`, висота `0`.
+
+**Вимоги:** реалізуйте `Insert(root, key)`, лівий і правий повороти. У вузлі зберігайте `Height`: для `null` висота `0`, для листка — `1`. Фактор балансу — `height(left) - height(right)`; у кожному вузлі він має бути від `−1` до `1`. Обробіть усі чотири випадки: LL, RR, LR, RL. Після повороту оновлюйте висоту колишнього кореня раніше за висоту нового. Вставка — `O(log n)`; видалення в цьому завданні не потрібне.
+
+| Вхідний масив | Випадок балансування | Кінцеве дерево | Висота |
+|---|---|---|---|
+| `[30, 20, 10]` | LL | `20(10, 30)` | `2` |
+| `[10, 20, 30]` | RR | `20(10, 30)` | `2` |
+| `[30, 10, 20]` | LR | `20(10, 30)` | `2` |
+| `[10, 30, 20]` | RL | `20(10, 30)` | `2` |
+| `[10, 20, 30, 40, 50, 25]` | Кілька балансувань | `30(20(10, 25), 40(—, 50))` | `3` |
+| `[5, 5, 5]` | Повтори ігноруються | `5` | `1` |
+| `[]` | Вставок немає | `—` | `0` |
+
+**Самостійно:** для кожного з перших чотирьох прикладів намалюйте дерево перед балансуванням і після нього. Переконайтеся, що симетричний обхід зберігає відсортований порядок.
+
+<details>
+<summary>Повна реалізація на C#</summary>
+
+```csharp
+using System;
+
+int[][] examples =
+{
+    new[] { 30, 20, 10 }, new[] { 10, 20, 30 },
+    new[] { 30, 10, 20 }, new[] { 10, 30, 20 },
+    new[] { 10, 20, 30, 40, 50, 25 }, new[] { 5, 5, 5 },
+    Array.Empty<int>()
+};
+foreach (int[] keys in examples)
+{
+    Node? root = null;
+    foreach (int key in keys) root = Insert(root, key);
+    Console.WriteLine($"{Describe(root)}; висота={Height(root)}");
+}
+
+static int Height(Node? node) => node?.Height ?? 0;
+static int Balance(Node node) => Height(node.Left) - Height(node.Right);
+static void UpdateHeight(Node node) =>
+    node.Height = 1 + Math.Max(Height(node.Left), Height(node.Right));
+
+static Node RotateRight(Node root)
+{
+    Node next = root.Left!;
+    root.Left = next.Right;
+    next.Right = root;
+    UpdateHeight(root);
+    UpdateHeight(next);
+    return next;
+}
+
+static Node RotateLeft(Node root)
+{
+    Node next = root.Right!;
+    root.Right = next.Left;
+    next.Left = root;
+    UpdateHeight(root);
+    UpdateHeight(next);
+    return next;
+}
+
+static Node Insert(Node? root, int key)
+{
+    if (root is null) return new Node(key);
+    if (key < root.Value) root.Left = Insert(root.Left, key);
+    else if (key > root.Value) root.Right = Insert(root.Right, key);
+    else return root;
+
+    UpdateHeight(root);
+    int balance = Balance(root);
+    if (balance > 1)
+    {
+        if (Balance(root.Left!) < 0) root.Left = RotateLeft(root.Left!);
+        return RotateRight(root);
+    }
+    if (balance < -1)
+    {
+        if (Balance(root.Right!) > 0) root.Right = RotateRight(root.Right!);
+        return RotateLeft(root);
+    }
+    return root;
+}
+
+static string Describe(Node? root)
+{
+    if (root is null) return "—";
+    if (root.Left is null && root.Right is null) return root.Value.ToString();
+    return $"{root.Value}({Describe(root.Left)}, {Describe(root.Right)})";
+}
+
+public sealed class Node(int value)
+{
+    public int Value { get; } = value;
+    public int Height { get; set; } = 1;
+    public Node? Left { get; set; }
+    public Node? Right { get; set; }
+}
+```
+
+**Очікуваний вивід:**
+
+```text
+20(10, 30); висота=2
+20(10, 30); висота=2
+20(10, 30); висота=2
+20(10, 30); висота=2
+30(20(10, 25), 40(—, 50)); висота=3
+5; висота=1
+—; висота=0
+```
+
+</details>
+
+## Завдання 19. Перевірка червоно-чорного дерева
+
+Реалізуйте `IsRedBlack(root)`, що перевіряє, чи задане дерево є коректним червоно-чорним деревом пошуку з унікальними ключами. Вставку, видалення й балансування реалізовувати не потрібно.
+
+**Вхідні дані:** корінь `Node? root`. Кожен вузол має цілий ключ, колір `Red` або `Black` та посилання на дітей. У прикладах `R` означає червоний, `B` — чорний. `null` — чорний лист-заглушка `NIL`. Дерево створіть вручну; циклів і спільних вузлів між піддеревами немає.
+
+**Вихідні дані:** `True`, якщо виконано всі наведені нижче умови, інакше `False`. Порожнє дерево вважайте коректним.
+
+**Вимоги:** перевірте, що:
+
+1. Усі ключі лівого піддерева менші за ключ вузла, а правого — більші; повтори заборонені.
+2. Корінь чорний, кожен вузол має один із двох дозволених кольорів, усі `NIL` чорні.
+3. Червоний вузол не має червоних дітей.
+4. Для кожного вузла всі шляхи від нього до `NIL` містять однакову кількість чорних вузлів.
+
+Для рекурсивної перевірки рахуйте чорні вузли **включно з поточним вузлом і кінцевим `NIL`**: значення для `null` дорівнює `1`. Це локальна домовленість для обчислень. Передавайте допустимі межі ключів вниз по дереву, а кількість чорних вузлів повертайте вгору. Перевірка — `O(n)` часу та `O(h)` пам'яті; повторно обходити піддерева для підрахунку не потрібно.
+
+| Вхідне дерево | Результат | Пояснення |
+|---|---|---|
+| `10B(5R, 15R)` | `True` | Порядок ключів, кольори й кількість чорних вузлів коректні |
+| `10R(5B, 15B)` | `False` | Корінь червоний |
+| `10B(5R(2R, —), 15R)` | `False` | Два червоні вузли поспіль |
+| `10B(5B, —)` | `False` | Різна кількість чорних вузлів на шляхах до `NIL` |
+| `10B(5B(—, 12R), 15B)` | `False` | `12` у лівому піддереві кореня порушує порядок BST |
+| `10B(10R, 15R)` | `False` | Повторний ключ |
+| `7B` | `True` | Чорний корінь без дітей |
+| `—` | `True` | Порожнє дерево |
+
+**Самостійно:** змініть колір вузла `5` у першому прикладі на чорний. Поясніть, чому дерево перестане бути коректним, хоча червоних сусідів у ньому не з'явиться.
+
+<details>
+<summary>Повна реалізація на C#</summary>
+
+```csharp
+using System;
+
+Node?[] examples =
+{
+    new Node(10, Color.Black, new Node(5, Color.Red), new Node(15, Color.Red)),
+    new Node(10, Color.Red, new Node(5, Color.Black), new Node(15, Color.Black)),
+    new Node(10, Color.Black, new Node(5, Color.Red, new Node(2, Color.Red)),
+        new Node(15, Color.Red)),
+    new Node(10, Color.Black, new Node(5, Color.Black)),
+    new Node(10, Color.Black, new Node(5, Color.Black, null, new Node(12, Color.Red)),
+        new Node(15, Color.Black)),
+    new Node(10, Color.Black, new Node(10, Color.Red), new Node(15, Color.Red)),
+    new Node(7, Color.Black),
+    null
+};
+foreach (Node? root in examples) Console.WriteLine(IsRedBlack(root));
+
+static bool IsRedBlack(Node? root)
+{
+    if (root is null) return true;
+    return root.Color == Color.Black && Check(root, long.MinValue, long.MaxValue) >= 0;
+}
+
+// -1 означає порушення; інакше повертаємо кількість чорних вузлів до NIL.
+static int Check(Node? node, long lower, long upper)
+{
+    if (node is null) return 1;
+    if (node.Value <= lower || node.Value >= upper) return -1;
+    if (node.Color != Color.Red && node.Color != Color.Black) return -1;
+    if (node.Color == Color.Red &&
+        (node.Left?.Color == Color.Red || node.Right?.Color == Color.Red)) return -1;
+
+    int left = Check(node.Left, lower, node.Value);
+    if (left < 0) return -1;
+    int right = Check(node.Right, node.Value, upper);
+    if (right < 0 || left != right) return -1;
+    return left + (node.Color == Color.Black ? 1 : 0);
+}
+
+public enum Color { Red, Black }
+
+public sealed class Node(int value, Color color, Node? left = null, Node? right = null)
+{
+    public int Value { get; } = value;
+    public Color Color { get; } = color;
+    public Node? Left { get; } = left;
+    public Node? Right { get; } = right;
+}
+```
+
+**Очікуваний вивід:**
+
+```text
+True
+False
+False
+False
+False
+False
+True
+True
 ```
 
 </details>
