@@ -80,6 +80,9 @@ static void Print(int[,] matrix)
 ### Приклад `Program.cs`
 
 ```csharp
+using System.Globalization;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture; // дробова крапка, як у прикладі запуску
 Console.WriteLine($"Медіана = {Median(new[] { 1, 3 }, new[] { 2 })}");
 Console.WriteLine($"Медіана = {Median(new[] { 1, 2 }, new[] { 3, 4 })}");
 Console.WriteLine($"Медіана = {Median(new[] { 1, 5, 9, 13 }, new[] { 2, 3, 4, 6, 7, 8, 10, 11 })}");
