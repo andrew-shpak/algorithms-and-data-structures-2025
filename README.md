@@ -27,3 +27,21 @@
 | 9 | [Конспект](Lecture-9/README.md) | [Завдання](Lecture-9/tasks.md) |
 | 8–9 | [Спільні матеріали](Lecture-8-9/README.md) · [Приклади](Lecture-8-9/Examples.md) | [Завдання](Lecture-8-9/tasks.md) |
 | 10–11 | [Спільні матеріали](Lecture-10-11/README.md) · [Приклади](Lecture-10-11/Examples.md) | [Завдання](Lecture-10-11/tasks.md) |
+
+## Перевірка прикладів
+
+Скрипт [`tools/check_examples.py`](tools/check_examples.py) компілює кожен блок
+`` ```csharp `` як окрему програму C# 14 / .NET 10, запускає її і порівнює вивід
+із блоком результату, що йде одразу після коду. Потрібні лише Python 3 і
+.NET 10 SDK; з `--cpp` перевіряються також C++-програми (потрібен `clang++`
+або `g++`).
+
+```sh
+python3 tools/check_examples.py            # усі приклади C#
+python3 tools/check_examples.py Lecture-9  # лише файли, шлях яких містить Lecture-9
+python3 tools/check_examples.py --cpp      # C# і C++
+```
+
+Блоки з позначками «НЕ КОМПІЛЮЄТЬСЯ», «не програма» або ❌, уривки методів
+і заготовки з `NotImplementedException` скрипт не вважає помилками. Вивід із
+замірами часу, гонками потоків і `std::hash` він не порівнює.
