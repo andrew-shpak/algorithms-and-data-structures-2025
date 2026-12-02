@@ -2340,7 +2340,7 @@ static T Make<T>() => new T();
 static T Nothing<T>() => null;
 // ✅ return default;  або  where T : class
 
-// ❌ CS0401: The new() constraint must be the last constraint specified
+// ❌ CS0401: The new() constraint must be the last restrictive constraint specified
 static T Bad<T>() where T : new(), IDisposable => new T();
 ```
 
