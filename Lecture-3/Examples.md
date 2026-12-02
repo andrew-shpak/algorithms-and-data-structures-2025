@@ -4017,9 +4017,21 @@ for (int i = 10; i < N; i++)
 dict.TrimExcess();                                   // стискаємо після масового видалення
 Console.WriteLine($"after TrimExcess: Count={dict.Count}, Capacity={dict.EnsureCapacity(0)}");
 
-// ⚠ ToList після Select не завжди знає точний розмір — місткість може бути більшою за Count
+// ToList після Select над масивом знає точний розмір — місткість дорівнює Count
 List<int> fromArray = new int[N].Select(x => x + 1).ToList();
 Console.WriteLine($"ToList over array.Select: Capacity={fromArray.Capacity}");
+
+// ⚠ Для ітератора (yield) розмір наперед невідомий — список росте подвоєнням і Capacity > Count
+List<int> fromIterator = Numbers(N).ToList();
+Console.WriteLine($"ToList over iterator: Count={fromIterator.Count}, Capacity={fromIterator.Capacity}");
+
+static IEnumerable<int> Numbers(int count)
+{
+    for (int i = 0; i < count; i++)
+    {
+        yield return i;
+    }
+}
 ```
 
 **Приклад запуску:**
@@ -4028,7 +4040,8 @@ List without capacity: 9 reallocations, final Capacity=1024
 List(N): Capacity 1000 -> 1000, 0 reallocations
 Dictionary.EnsureCapacity(1000) -> 1103
 after TrimExcess: Count=10, Capacity=11
-ToList over array.Select: Capacity=1024
+ToList over array.Select: Capacity=1000
+ToList over iterator: Count=1000, Capacity=1024
 ```
 
 ### 9.4. `struct` проти `class` як елемент колекції

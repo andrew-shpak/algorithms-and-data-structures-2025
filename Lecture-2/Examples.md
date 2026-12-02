@@ -3139,13 +3139,12 @@ Console.WriteLine($"sums equal: {sum1 == sum2}");
 Console.WriteLine($"List<int> traversal:       {listMs} ms");
 Console.WriteLine($"LinkedList<int> traversal: {linkedMs} ms");
 
-// Приблизна пам'ять
-long before = GC.GetTotalMemory(true);
+// Пам'ять: скільки байтів виділено в купі на один вузол
+long before = GC.GetAllocatedBytesForCurrentThread();      // точний лічильник виділень потоку
 var probe = new LinkedList<int>();
 for (int i = 0; i < 100_000; i++)
     probe.AddLast(i);
-long bytesPerNode = (GC.GetTotalMemory(true) - before) / 100_000;
-bytesPerNode = (bytesPerNode + 4) / 8 * 8;                 // округлюємо до кратного 8 (вирівнювання об'єктів)
+long bytesPerNode = (GC.GetAllocatedBytesForCurrentThread() - before) / 100_000;
 GC.KeepAlive(probe);
 Console.WriteLine($"LinkedList<int> ≈ {bytesPerNode} bytes per element (List<int>: 4)");
 ```
