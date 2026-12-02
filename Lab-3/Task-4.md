@@ -37,6 +37,8 @@ public class OrderBook
 ```
 
 ## Приклад взаємодії
+Приклад виконано для меню `pizza`, `salad`, `pasta` (страви `sushi` у меню немає).
+
 ### Вхідні дані
 ```
 add_order table=1 dishes=[pizza,salad] status=new

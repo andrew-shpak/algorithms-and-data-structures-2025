@@ -36,6 +36,8 @@ public class ProjectRegistry
 ```
 
 ## Приклад взаємодії
+Приклад виконано для реєстру, створеного з працівниками `Alice`, `Bob` і `Carol`.
+
 ### Вхідні дані
 ```
 add_project name=Alpha manager=Alice budget=120000 members=[Bob,Carol]
