@@ -52,21 +52,25 @@ FRAGMENTS = (
     "static int Height(TreeNode? n)",
 )
 
-# Output that legitimately differs between runs or machines: timings,
-# data races, absolute paths, std::hash values. A block containing one of
-# these markers is compiled and run, but its output is not compared.
+# Output that legitimately differs between runs or machines: a data race,
+# the build output path, std::hash values. A block containing one of these
+# markers is compiled and run, but its output is not compared. Timings are
+# written as … or labelled approximate in the text and are handled apart.
 NONDETERMINISTIC = (
-    "using System.Diagnostics;",
-    "const int N = 2_000_000;",
-    "// Dictionary з кількох потоків",
     "var unsafeQueue = new Queue<int>();",
     "string relative = ",
-    "BloomFilter",
+    "hash<string> hasher;",
 )
 
 # Errors meaning the block is a member excerpt (a method or fields taken
 # out of a class), not a program.
 EXCERPT_ERRORS = ("error CS0106", "error CS0116")
+
+# Code blocks followed by a text block that illustrates the code (a call
+# stack, a table) rather than showing what it prints (first code line).
+ILLUSTRATED = (
+    "// НЕ хвостова: після виклику ще треба помножити на n",
+)
 
 APPROXIMATE_LABEL = re.compile(r"(?i)орієнтовн|час залежить")
 FENCE_OPEN = re.compile(r"^(\s*)```(\w*)\s*$")
@@ -199,28 +203,37 @@ def run_program(command: list[str], workdir: Path) -> tuple[int, str, str]:
     return result.returncode, result.stdout.decode("utf-8", "replace"), result.stderr.decode("utf-8", "replace")
 
 
-def compare(block: Block, stdout: str) -> str | None:
-    if block.expected is None or APPROXIMATE_LABEL.search(block.label):
-        return None
-    if any(marker in block.code for marker in NONDETERMINISTIC):
-        return None
-    if any("…" in row for row in block.expected) or not stdout.strip():
-        return None  # placeholder output, or the text block is not program output
-    if normalize(stdout) == normalize(block.expected):
-        return None
+Result = tuple[str, str | None]  # (category, failure message or None)
+
+
+def compare(block: Block, stdout: str, compare_all: bool) -> Result:
+    if block.expected is None:
+        return "ran, no output block", None
+    if block.code.lstrip().startswith(ILLUSTRATED):
+        return "ran, text block is an illustration", None
+    if not compare_all:
+        if APPROXIMATE_LABEL.search(block.label):
+            return "ran, output marked approximate", None
+        if any(marker in block.code for marker in NONDETERMINISTIC):
+            return "ran, output nondeterministic", None
+        if any("…" in row for row in block.expected):
+            return "ran, output has … placeholders", None
     expected, got = normalize(block.expected), normalize(stdout)
+    if expected == got:
+        return "output compared", None
     for index in range(max(len(expected), len(got))):
         want = expected[index] if index < len(expected) else "<no line>"
         have = got[index] if index < len(got) else "<no line>"
         if want != have:
-            return f"output differs at line {index + 1}:\n    expected: {want}\n    actual:   {have}"
-    return "output differs"
+            return "failed", f"output differs at line {index + 1}:\n    expected: {want}\n    actual:   {have}"
+    return "failed", "output differs"
 
 
-def check_csharp(block: Block, dotnet: DotNet, scratch: Path) -> str | None:
-    head = block.head
-    if any(marker in head for marker in NOT_A_PROGRAM) or block.code.lstrip().startswith(FRAGMENTS):
-        return None
+def check_csharp(block: Block, dotnet: DotNet, scratch: Path, compare_all: bool) -> Result:
+    if any(marker in block.head for marker in NOT_A_PROGRAM):
+        return "skipped, marked as not a program", None
+    if block.code.lstrip().startswith(FRAGMENTS):
+        return "skipped, exercise fragment", None
     workdir = Path(tempfile.mkdtemp(dir=scratch))
     source = workdir / "Program.cs"
     source.write_text(block.code, encoding="utf-8")
@@ -229,23 +242,28 @@ def check_csharp(block: Block, dotnet: DotNet, scratch: Path) -> str | None:
     dll = workdir / "Program.dll"
     errors = dotnet.compile(source, usings, dll, "exe")
     if "CS5001" in errors:  # only type declarations: compile as a library
-        return dotnet.compile(source, usings, dll, "library") or None
+        errors = dotnet.compile(source, usings, dll, "library")
+        return ("failed", errors) if errors else ("compiled, no entry point", None)
     if any(code in errors for code in EXCERPT_ERRORS):
-        return None
+        return "skipped, member excerpt", None
     if errors:
-        return errors
+        return "failed", errors
     dotnet.write_runtime_config(dll)
     code, stdout, stderr = run_program([dotnet.dotnet, "exec", str(dll)], workdir)
-    if "NotImplementedException" in stderr or ("Console.ReadLine" in block.code and code != 0):
-        return None  # starter template or interactive program
+    if "NotImplementedException" in stderr:
+        return "ran, starter template", None
+    if "Console.ReadLine" in block.code and code != 0:
+        return "ran, needs console input", None
     if code != 0:
-        return f"exit code {code}: {stderr.strip().splitlines()[0] if stderr.strip() else ''}"
-    return compare(block, stdout)
+        return "failed", f"exit code {code}: {stderr.strip().splitlines()[0] if stderr.strip() else ''}"
+    return compare(block, stdout, compare_all)
 
 
-def check_cpp(block: Block, compiler: str, scratch: Path) -> str | None:
-    if not re.search(r"\bint\s+main\s*\(", block.code) or "#include" not in block.code:
-        return None  # a fragment, or a main() that continues the previous listing
+def check_cpp(block: Block, compiler: str, scratch: Path, compare_all: bool) -> Result:
+    if not re.search(r"\bint\s+main\s*\(", block.code):
+        return "skipped, C++ fragment without main()", None
+    if "#include" not in block.code:
+        return "skipped, main() continues the previous listing", None
     workdir = Path(tempfile.mkdtemp(dir=scratch))
     source = workdir / "main.cpp"
     source.write_text(block.code, encoding="utf-8")
@@ -253,11 +271,11 @@ def check_cpp(block: Block, compiler: str, scratch: Path) -> str | None:
     result = subprocess.run([compiler, "-std=c++20", "-O1", "-o", str(binary), str(source)],
                             capture_output=True, text=True)
     if result.returncode != 0:
-        return "\n".join(row for row in result.stderr.splitlines() if "error" in row)
+        return "failed", "\n".join(row for row in result.stderr.splitlines() if "error" in row)
     code, stdout, stderr = run_program([str(binary)], workdir)
     if code != 0:
-        return f"exit code {code}: {stderr.strip()}"
-    return compare(block, stdout)
+        return "failed", f"exit code {code}: {stderr.strip()}"
+    return compare(block, stdout, compare_all)
 
 
 def main() -> int:
@@ -265,6 +283,9 @@ def main() -> int:
     parser.add_argument("filter", nargs="?", default="", help="check only files whose path contains this text")
     parser.add_argument("--cpp", action="store_true", help="also build and run C++ blocks with main()")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--verbose", action="store_true", help="list every block whose output was not compared, with the reason")
+    parser.add_argument("--compare-all", action="store_true",
+                        help="also compare output marked approximate, nondeterministic or with … placeholders")
     options = parser.parse_args()
 
     files = sorted(p for p in REPO.rglob("*.md") if ".git" not in p.parts and options.filter in str(p.relative_to(REPO)))
@@ -274,20 +295,31 @@ def main() -> int:
     if options.cpp and compiler is None:
         sys.exit("--cpp needs clang++ or g++ on PATH")
 
-    failures: list[tuple[Block, str]] = []
+    results: list[tuple[Block, str, str | None]] = []
     with tempfile.TemporaryDirectory() as scratch, concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
-        def check(block: Block) -> str | None:
+        def check(block: Block) -> Result:
             if block.lang == "csharp":
-                return check_csharp(block, dotnet, Path(scratch))
-            return check_cpp(block, compiler, Path(scratch))
+                return check_csharp(block, dotnet, Path(scratch), options.compare_all)
+            return check_cpp(block, compiler, Path(scratch), options.compare_all)
 
-        for block, problem in zip(blocks, pool.map(check, blocks)):
-            if problem:
-                failures.append((block, problem))
+        for block, (category, problem) in zip(blocks, pool.map(check, blocks)):
+            results.append((block, category, problem))
 
+    failures = [(block, problem) for block, category, problem in results if category == "failed"]
     for block, problem in failures:
-        print(f"FAIL {block.where} ({block.lang})\n    {problem.replace(chr(10), chr(10) + '    ')}")
-    print(f"Checked {len(blocks)} blocks: {len(blocks) - len(failures)} ok, {len(failures)} failed")
+        print(f"FAIL {block.where} ({block.lang})\n    {(problem or '').replace(chr(10), chr(10) + '    ')}")
+    if options.verbose:
+        for block, category, _ in results:
+            if category not in ("failed", "output compared"):
+                print(f"{category}: {block.where} ({block.lang})")
+    print(f"Checked {len(blocks)} blocks: {len(failures)} failed")
+    for lang in ("csharp", "cpp"):
+        counts: dict[str, int] = {}
+        for block, category, _ in results:
+            if block.lang == lang:
+                counts[category] = counts.get(category, 0) + 1
+        if counts:
+            print(f"  {lang}: " + ", ".join(f"{n} {c}" for c, n in sorted(counts.items(), key=lambda kv: -kv[1])))
     return 1 if failures else 0
 
 
