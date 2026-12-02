@@ -1,0 +1,23 @@
+# Алгоритми та структури даних
+
+Матеріали курсу для C# і .NET 10.
+
+- [Лабораторні та практичні роботи](LABS.md) містять умови, варіанти та інструкцію запуску прикладів.
+- [Екзаменаційні завдання](exam/Tasks.md) містять умови та критерії.
+- [Екзаменаційні білети](exam/%D0%B1%D1%96%D0%BB%D0%B5%D1%82%D0%B8/README.md) організовані за номерами.
+
+## Лекції
+
+| Лекція | Матеріали | Завдання |
+| --- | --- | --- |
+| 1 | [Конспект](Lecture-1/README.md) · [Приклади](Lecture-1/Examples.md) | [Завдання](Lecture-1/tasks.md) |
+| 2 | [Конспект](Lecture-2/README.md) · [Приклади](Lecture-2/Examples.md) | [Завдання](Lecture-2/tasks.md) |
+| 3 | [Конспект](Lecture-3/Readme.md) · [Приклади](Lecture-3/Examples.md) | [Завдання](Lecture-3/tasks.md) |
+| 4 | [Конспект](Lecture-4/Readme.md) · [Приклади](Lecture-4/Examples.md) | [Завдання](Lecture-4/tasks.md) |
+| 5 | [Конспект](Lecture-5/README.md) · [Приклади](Lecture-5/Examples.md) | [Завдання](Lecture-5/tasks.md) |
+| 6 | [Конспект](Lecture-6/README.md) · [Приклади](Lecture-6/Examples.md) | [Завдання](Lecture-6/tasks.md) |
+| 7 | [Конспект](Lecture-7/README.md) · [Приклади](Lecture-7/Examples.md) | [Завдання](Lecture-7/tasks.md) |
+| 8 | [Конспект](Lecture-8/README.md) | [Завдання](Lecture-8/tasks.md) |
+| 9 | [Конспект](Lecture-9/README.md) | [Завдання](Lecture-9/tasks.md) |
+| 8–9 | [Спільні матеріали](Lecture-8-9/README.md) · [Приклади](Lecture-8-9/Examples.md) | [Завдання](Lecture-8-9/tasks.md) |
+| 10–11 | [Спільні матеріали](Lecture-10-11/README.md) · [Приклади](Lecture-10-11/Examples.md) | [Завдання](Lecture-10-11/tasks.md) |
